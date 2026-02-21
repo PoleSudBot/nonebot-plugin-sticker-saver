@@ -1,21 +1,33 @@
-from nonebot.plugin import on_command, PluginMetadata
-from nonebot import on_message, logger
-from nonebot.adapters.onebot.v11 import Bot, Message, MessageEvent, MessageSegment
 from httpx import AsyncClient
+from nonebot import logger, on_message
+from nonebot.adapters.onebot.v11 import Bot, Message, MessageEvent, MessageSegment
+from nonebot.plugin import PluginMetadata, on_command
 
 __plugin_meta__ = PluginMetadata(
     name="表情包保存器",
     description="一款很简单的，用于保存已经不提供保存选项的 QQ 表情包的 Nonebot 插件",
-    usage="以 .save 命令回复表情包即可.\n机器人回复的静态表情可以直接保存，动态表情可以通过短链接保存。",
+    usage="""
+## 💾 表情包保存
+
+- **[回复表情包] .save** - 提取原表情的直链进行下载保存
+""".strip(),
     type="application",
     homepage="https://github.com/colasama/nonebot-plugin-sticker-saver",
-    supported_adapters={"~onebot.v11"}
+    supported_adapters={"~onebot.v11"},
+    extra={
+        "author": "colasama",
+        "version": "unknown",
+        "menu_type": "一些工具",
+    },
 )
 
-face_extractor = on_command('save', aliases={'保存图片', '保存表情', '保存'}, priority=10, block=True)
+face_extractor = on_command(
+    "save", aliases={"保存图片", "保存表情", "保存"}, priority=10, block=True
+)
 
-TARGET_REDIRECT_URL="https://pic.colanns.me"
-TARGET_REDIRECT_URL_NT="https://ntpic.colanns.me"
+TARGET_REDIRECT_URL = "https://pic.colanns.me"
+TARGET_REDIRECT_URL_NT = "https://ntpic.colanns.me"
+
 
 @face_extractor.handle()
 async def handle_face_extraction(bot: Bot, event: MessageEvent):
@@ -26,9 +38,15 @@ async def handle_face_extraction(bot: Bot, event: MessageEvent):
         for seg in original_message:
             logger.debug("seg: " + seg + " type: " + str(seg.type))
             if seg.type == "image":
-                content = MessageSegment.text("表情：") + MessageSegment.image(seg.data["url"], type_=0)
+                content = MessageSegment.text("表情：") + MessageSegment.image(
+                    seg.data["url"], type_=0
+                )
                 # 用于 .gif 格式的表情包保存，加上一层跳转防止可能的检测
-                url = str(seg.data["url"]).replace("https://gchat.qpic.cn", TARGET_REDIRECT_URL).replace("https://multimedia.nt.qq.com.cn", TARGET_REDIRECT_URL_NT)
+                url = (
+                    str(seg.data["url"])
+                    .replace("https://gchat.qpic.cn", TARGET_REDIRECT_URL)
+                    .replace("https://multimedia.nt.qq.com.cn", TARGET_REDIRECT_URL_NT)
+                )
                 # async with AsyncClient() as client:
                 #     # @deprecated 用于 .gif 格式的表情包保存，加上一层短链接防止可能的检测
                 #     url = str(seg.data["url"]).replace("https://gchat.qpic.cn", TARGET_REDIRECT_URL)
